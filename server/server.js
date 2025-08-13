@@ -3,17 +3,16 @@ const cors = require("cors");
 require("dotenv").config();
 
 const { connectDB } = require("./config/db");
-const authRoutes = require("./routes/auth");
-const notesRoutes = require("./routes/notes");
-const tagsRoutes = require("./routes/tags");
 
 const app = express();
-app.use(cors());
-app.use(express.json());
 
-app.use("/api/auth", authRoutes);
-app.use("/api/notes", notesRoutes);
-app.use("/api/tags", tagsRoutes);
+// fix cors
+app.use(cors({ origin: "http://localhost:5173", credentials: true }));
+app.use(express.json({ limit: "5mb" }));
+
+app.use("/api/auth", require("./routes/auth"));
+app.use("/api/notes", require("./routes/notes"));
+app.use("/api/tags", require("./routes/tags"));
 
 app.get("/api/health", (_, res) => res.json({ status: "ok" }));
 
