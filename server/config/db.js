@@ -10,6 +10,7 @@ const sequelize = new Sequelize(
     port: process.env.DB_PORT || 3306,
     dialect: "mariadb",
     logging: false,
+    pool: { max: 5, min: 0, acquire: 30000, idle: 10000 },
   }
 );
 
@@ -17,7 +18,7 @@ const connectDB = async () => {
   try {
     await sequelize.authenticate();
     console.log("db connected");
-    await sequelize.sync();
+    await sequelize.sync({ alter: true });
   } catch (err) {
     console.error("db failed:", err.message);
     process.exit(1);
