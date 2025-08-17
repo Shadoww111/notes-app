@@ -13,14 +13,20 @@ export default function Notes() {
   const [view, setView] = useState("notes");
   const [selectedTag, setSelectedTag] = useState(null);
   const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [editor, setEditor] = useState({ open: false, note: null });
+
+  // debounce search
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedSearch(search), 300);
+    return () => clearTimeout(t);
+  }, [search]);
 
   const fetchNotes = useCallback(async () => {
     try {
       const params = {};
       if (view === "archived") params.archived = "true";
-      if (search) params.search = search;
-      if (selectedTag) params.tag = selectedTag;
+      if (debouncedSearch) params.search = debouncedSearch;
       const { data } = await getNotes(params);
       let filtered = data;
       if (selectedTag) {
@@ -29,7 +35,7 @@ export default function Notes() {
       setNotes(filtered);
     } catch { toast.error("failed to load notes"); }
     finally { setLoading(false); }
-  }, [view, search, selectedTag]);
+  }, [view, debouncedSearch, selectedTag]);
 
   const fetchTags = async () => {
     try { const { data } = await getTags(); setTags(data); } catch {}
@@ -79,13 +85,14 @@ export default function Notes() {
               <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
               <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="search notes..." className="w-full pl-9 pr-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none" />
             </div>
+            <span className="text-xs text-gray-400">{notes.length} notes</span>
           </div>
           {loading ? (
             <div className="flex justify-center py-20"><Loader2 className="w-6 h-6 animate-spin text-blue-500" /></div>
           ) : notes.length === 0 ? (
             <div className="text-center py-20 text-gray-400">
-              <p className="text-lg mb-1">{view === "archived" ? "no archived notes" : "no notes yet"}</p>
-              <p className="text-sm">click "new note" to get started</p>
+              <p className="text-lg mb-1">{view === "archived" ? "no archived notes" : search ? "no results" : "no notes yet"}</p>
+              {!search && <p className="text-sm">click "new note" to get started</p>}
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
