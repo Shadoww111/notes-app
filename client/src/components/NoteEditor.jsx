@@ -11,29 +11,41 @@ export default function NoteEditor({ note, onSave, onClose }) {
   const [tags, setTags] = useState([]);
 
   useEffect(() => {
-    if (note) {
+    if (note?.id) {
       setTitle(note.title || "");
       setContent(note.content || "");
       setColor(note.color || "#ffffff");
       setTags(note.Tags?.map((t) => t.name) || []);
     } else {
-      setTitle(""); setContent(""); setColor("#ffffff"); setTags([]);
+      // clear form for new note
+      setTitle("");
+      setContent("");
+      setColor("#ffffff");
+      setTags([]);
     }
+    setTagInput("");
   }, [note]);
 
   const addTag = (e) => {
     if (e.key === "Enter" && tagInput.trim()) {
       e.preventDefault();
       const t = tagInput.trim().toLowerCase();
-      if (!tags.includes(t)) setTags([...tags, t]);
+      if (!tags.includes(t) && tags.length < 5) setTags([...tags, t]);
       setTagInput("");
     }
   };
 
   const submit = () => {
     if (!title.trim()) return;
-    onSave({ title, content, color, tags });
+    onSave({ title: title.trim(), content, color, tags });
   };
+
+  // close on escape
+  useEffect(() => {
+    const handler = (e) => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
+  }, [onClose]);
 
   return (
     <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4" onClick={onClose}>
@@ -43,8 +55,8 @@ export default function NoteEditor({ note, onSave, onClose }) {
           <button onClick={onClose}><X className="w-5 h-5 text-gray-400" /></button>
         </div>
         <div className="p-4 space-y-3">
-          <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="title" className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none font-medium" />
-          <textarea value={content} onChange={(e) => setContent(e.target.value)} placeholder="write something... (markdown supported)" rows={8} className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none resize-none text-sm font-mono" />
+          <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="title" autoFocus className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none font-medium" />
+          <textarea value={content} onChange={(e) => setContent(e.target.value)} placeholder="write something... (supports markdown)" rows={8} className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none resize-none text-sm font-mono" />
           <div>
             <p className="text-xs text-gray-500 mb-1">color</p>
             <div className="flex gap-2">
@@ -54,7 +66,7 @@ export default function NoteEditor({ note, onSave, onClose }) {
             </div>
           </div>
           <div>
-            <p className="text-xs text-gray-500 mb-1">tags (enter to add)</p>
+            <p className="text-xs text-gray-500 mb-1">tags (enter to add, max 5)</p>
             <div className="flex flex-wrap gap-1 mb-2">
               {tags.map((t) => (
                 <span key={t} className="px-2 py-0.5 bg-gray-100 rounded text-xs flex items-center gap-1">
