@@ -6,12 +6,12 @@ const auth = require("../middleware/auth");
 
 const router = express.Router();
 
-const token = (id) => jwt.sign({ id }, process.env.JWT_SECRET, { expiresIn: "7d" });
+const mkToken = (id) => jwt.sign({ id }, process.env.JWT_SECRET, { expiresIn: "7d" });
 
 router.post("/register", [
-  body("username").trim().isLength({ min: 3 }),
-  body("email").isEmail().normalizeEmail(),
-  body("password").isLength({ min: 6 }),
+  body("username").trim().isLength({ min: 3, max: 50 }).withMessage("username must be 3-50 chars"),
+  body("email").isEmail().normalizeEmail().withMessage("invalid email"),
+  body("password").isLength({ min: 6 }).withMessage("password min 6 chars"),
 ], async (req, res) => {
   try {
     const errs = validationResult(req);
@@ -19,21 +19,21 @@ router.post("/register", [
 
     const { username, email, password } = req.body;
     if (await User.findOne({ where: { email } }))
-      return res.status(400).json({ msg: "email taken" });
+      return res.status(400).json({ msg: "email already registered" });
     if (await User.findOne({ where: { username } }))
       return res.status(400).json({ msg: "username taken" });
 
     const user = await User.create({ username, email, password });
-    res.status(201).json({ token: token(user.id), user: { id: user.id, username: user.username, email: user.email } });
+    res.status(201).json({ token: mkToken(user.id), user: { id: user.id, username: user.username, email: user.email } });
   } catch (e) {
-    console.error(e);
+    console.error("register:", e.message);
     res.status(500).json({ msg: "server error" });
   }
 });
 
 router.post("/login", [
-  body("email").isEmail().normalizeEmail(),
-  body("password").notEmpty(),
+  body("email").isEmail().normalizeEmail().withMessage("invalid email"),
+  body("password").notEmpty().withMessage("password required"),
 ], async (req, res) => {
   try {
     const errs = validationResult(req);
@@ -44,9 +44,9 @@ router.post("/login", [
     if (!user || !(await user.checkPassword(password)))
       return res.status(400).json({ msg: "invalid credentials" });
 
-    res.json({ token: token(user.id), user: { id: user.id, username: user.username, email: user.email } });
+    res.json({ token: mkToken(user.id), user: { id: user.id, username: user.username, email: user.email } });
   } catch (e) {
-    console.error(e);
+    console.error("login:", e.message);
     res.status(500).json({ msg: "server error" });
   }
 });
